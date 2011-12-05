@@ -1,15 +1,17 @@
 
 package org.openmarkov.learning.metric.mdlm;
 
+import java.util.HashMap;
+
 import org.openmarkov.core.action.AddLinkEdit;
 import org.openmarkov.core.action.InvertLinkEdit;
 import org.openmarkov.core.action.RemoveLinkEdit;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
-import org.openmarkov.core.learning.metric.annotation.MetricType;
 import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.learning.algorithm.scoreAndSearch.metric.annotation.MetricType;
 import org.openmarkov.learning.metric.entropy.EntropyMetric;
 
 /** This class implements the MDL metric.
@@ -20,6 +22,13 @@ import org.openmarkov.learning.metric.entropy.EntropyMetric;
  * @since OpenMarkov 1.0 */
 @MetricType(name = "MDLM")
 public class MDLMetric extends EntropyMetric {
+  
+    //Member
+    //Members
+    /** HashMap with the dimension of each node. (We do not want to
+     * recalculate the dimension of all the nodes of the net every time
+     * we make an edition)*/
+    protected HashMap<String, Double> nodesDimensions;  
     
     //Constructor
     /**
@@ -31,6 +40,8 @@ public class MDLMetric extends EntropyMetric {
     public MDLMetric(ProbNet probNet, int[][] cases) 
             throws NotEnoughMemoryException {
         super(probNet, cases);
+        nodesDimensions = new HashMap<String, Double> ();
+        calculateDimension ();
     }
 
     /**
@@ -38,9 +49,9 @@ public class MDLMetric extends EntropyMetric {
      * @return <code>double</code> score of the net 
      * @throws openmarkov.exceptions.NotEnoughMemoryException
      */
-    public double score() throws NotEnoughMemoryException {
-        return calculateEntropy() - (calculateDimension()/2) * Math.log
-                (cases.length);
+    public double score() {
+        return super.score () - (calculateDimension () / 2)
+               * Math.log (cases.length);
     }
     
     /**
@@ -50,49 +61,30 @@ public class MDLMetric extends EntropyMetric {
      * parameter change is true) we update the entropy and dimension of the
      * destination node and the net.
      * @param edition <code>AddLinkEdit</code> 
-     * @param change <code>boolean</code> indicates wheter the edition is 
+     * @param change <code>boolean</code> indicates whether the edition is 
      * definitive (UndoableEditHappend called this method) or not.
      * @return <code>double</code> score of the net with the given edition
      * @throws openmarkov.exceptions.NotEnoughMemoryException
      */
-    protected double score(AddLinkEdit edition, boolean change) 
-            throws NotEnoughMemoryException {
+    protected double score(AddLinkEdit edition, boolean change) {
         
         ProbNode destinationNode = probNet.getProbNode(edition.getVariable2());
-        ProbNode originNode = probNet.getProbNode(edition.getVariable1());
-        int totalNumberOfCases = cases.length;
-        /* dimension of the node without adding the link */
-        double lastNodeDimension;
-        double newNodeDimension;
-        double lastNodeEntropy;
-        double newNodeEntropy;
-        
-        /* To calculate the new entropy, we subtract the last entropy of
-         * the destination node and sum the new entropy of this node*/
-        lastNodeEntropy = nodesEntropies.get(destinationNode.getName());
-        newNodeEntropy = nodeEntropy(destinationNode, originNode, false); 
-        
-        /* To calculate the dimension, we subtract the last dimension
+        double  coefficient = Math.log (cases.length)/2;
+        /* Dimension of the node without adding the link */
+        double lastNodeDimension = nodesDimensions.get (((ProbNode) destinationNode).getName ());
+        /* To calculate the new dimension, we subtract the last dimension
          * of the destination node and sum the new dimension of this node*/
-        lastNodeDimension = nodesDimensions.get(
-                ((ProbNode) destinationNode).getName());
-            newNodeDimension = (edition.getVariable1().
-                getNumStates() * lastNodeDimension);
+        double newNodeDimension = (edition.getVariable1 ().getNumStates () * lastNodeDimension);        
         
         /*If change is true it's because we have to update the probNet values
          * and store the node dimension and entropy to avoid repeating the
          * calculations */
-        if (change == true){
-            nodesEntropies.put(destinationNode.getName(), 
-                    new Double(newNodeEntropy));
-            nodesDimensions.put(destinationNode.getName(), 
-                    new Double(newNodeDimension));
+        if (change){
+            nodesDimensions.put (destinationNode.getName (),
+                                 new Double (newNodeDimension));
         }
-        
-        return ((newNodeEntropy - (newNodeDimension / 2) * 
-                Math.log(totalNumberOfCases)) - (lastNodeEntropy - 
-                (lastNodeDimension / 2) * 
-                Math.log(totalNumberOfCases)));
+        return super.score (edition, change)
+               - (newNodeDimension - lastNodeDimension) * coefficient;
     }
     
     /**
@@ -102,48 +94,30 @@ public class MDLMetric extends EntropyMetric {
      * parameter change is true) we update the entropy and dimension of the
      * destination node and the net.
      * @param edition <code>AddLinkEdit</code> 
-     * @param change <code>boolean</code> indicates wheter the edition is 
+     * @param change <code>boolean</code> indicates whether the edition is 
      * definitive (UndoableEditHappend called this method) or not.
      * @return <code>double</code> score of the net with the given edition
      * @throws openmarkov.exceptions.NotEnoughMemoryException
      */
-    protected double score(RemoveLinkEdit edition, boolean change) 
-            throws NotEnoughMemoryException {
+    protected double score(RemoveLinkEdit edition, boolean change) {
         
         ProbNode destinationNode = probNet.getProbNode(edition.getVariable2());
-        ProbNode originNode = probNet.getProbNode(edition.getVariable1());
-        int totalNumberOfCases = cases.length;
+        double  coefficient = Math.log (cases.length)/2;
+        
         /* dimension of the node without adding the link */
-        double lastNodeDimension;
-        double newNodeDimension;
-        double lastNodeEntropy;
-        double newNodeEntropy;
-        
-        /* To calculate the new entropy, we subtract the last entropy of
-         * the destination node and sum the new entropy of this node*/
-        lastNodeEntropy = nodesEntropies.get(destinationNode.getName());
-        newNodeEntropy = nodeEntropyRemovedLink(destinationNode, originNode,
-                false);
-        
+        double lastNodeDimension = nodesDimensions.get (destinationNode.getName ());
         /* To calculate the dimension, we subtract the last dimension
          * of the destination node and sum the new dimension of this node*/
-        lastNodeDimension = nodesDimensions.get(
-                ((ProbNode) destinationNode).getName());
-        newNodeDimension = lastNodeDimension / (edition.
-                getVariable1().getNumStates());
-        
+        double newNodeDimension = lastNodeDimension
+                                  / (edition.getVariable1 ().getNumStates ());        
         /*If change is true it's because we have to update the probNet values*/
-        if (change == true) {
-            nodesEntropies.put(destinationNode.getName(), 
-                    new Double(newNodeEntropy));
-            nodesDimensions.put(destinationNode.getName(), 
-                    new Double(newNodeDimension));
+        if (change) {
+            nodesDimensions.put (destinationNode.getName (),
+                                 new Double (newNodeDimension));
         }
         
-        return ((newNodeEntropy - (newNodeDimension / 2) * 
-                Math.log(totalNumberOfCases)) - (lastNodeEntropy - 
-                (lastNodeDimension / 2) * 
-                Math.log(totalNumberOfCases)));
+        return super.score (edition, change)
+                - (newNodeDimension - lastNodeDimension) * coefficient;
     }
     
     /**
@@ -159,68 +133,40 @@ public class MDLMetric extends EntropyMetric {
      * @throws openmarkov.exceptions.NotEnoughMemoryException
      */
     @Override
-    protected double score(InvertLinkEdit edition, boolean change) 
-            throws NotEnoughMemoryException {
+    protected double score(InvertLinkEdit edition, boolean change) {
         
-        ProbNode initialDestinationNode = probNet.getProbNode(
-                edition.getVariable2());
-        ProbNode initialOriginNode = 
-        	probNet.getProbNode(edition.getVariable1());
-        int totalNumberOfCases = cases.length;
+        ProbNode initialDestinationNode = probNet.getProbNode (edition.getVariable2 ());
+        ProbNode initialOriginNode = probNet.getProbNode (edition.getVariable1 ());
+        double  coefficient = Math.log (cases.length)/2;
+        
         /* dimension of the node without adding the link */
-        double lastNodeDimension;
-        double newNodeDimension; 
-        double lastNodeEntropy;
-        double newNodeEntropy;
-        double result;
-        
-        /* We do the calculations for the original destination node*/
-        lastNodeEntropy = nodesEntropies.get(initialDestinationNode.getName());
-        newNodeEntropy = nodeEntropyRemovedLink(initialDestinationNode, 
-        		initialOriginNode, false);
-        
-        lastNodeDimension = 
+        double lastNodeDimension = 
         	nodesDimensions.get(initialDestinationNode.getName());
-        newNodeDimension = lastNodeDimension / ((edition.
+        double newNodeDimension = lastNodeDimension / ((edition.
                 getVariable1()).getNumStates());
         
         /*If change is true it's because we have to update the probNet values*/
         if (change) {
-            nodesEntropies.put(initialDestinationNode.getName(), 
-                    new Double(newNodeEntropy));
             nodesDimensions.put(initialDestinationNode.getName(), 
                     new Double(newNodeDimension));
         }
         
-        result = ((newNodeEntropy - (newNodeDimension / 2) * 
-                Math.log(totalNumberOfCases)) - (lastNodeEntropy - 
-                (lastNodeDimension / 2) * Math.log(totalNumberOfCases)));
+        double result = super.score (edition, change)
+                - (newNodeDimension - lastNodeDimension) * coefficient;
         
         /* We do the calculations for the final destination node*/
-        lastNodeEntropy= nodesEntropies.get(
-                ((ProbNode) initialOriginNode).getName());
-        newNodeEntropy = nodeEntropy(initialOriginNode, initialDestinationNode,
-        		false); 
-        
-        lastNodeDimension = nodesDimensions.get(
-                ((ProbNode) initialOriginNode).getName());
-        
-        newNodeDimension = ((edition.getVariable1().
-            getNumStates()) * lastNodeDimension);
-        
+        lastNodeDimension = nodesDimensions.get (((ProbNode) initialOriginNode).getName ());        
+        newNodeDimension = ((edition.getVariable1 ().getNumStates ()) * lastNodeDimension);        
+
         /*If change is true it's because we have to update the probNet values
          * and store the node dimension and entropy to avoid repeating the
          * calculations */
-        if (change == true){
-            nodesEntropies.put(initialOriginNode.getName(), 
-                    new Double(newNodeEntropy));
-            nodesDimensions.put(initialOriginNode.getName(), 
-                    new Double(newNodeDimension));
+        if (change){
+            nodesDimensions.put (initialOriginNode.getName (),
+                                 new Double (newNodeDimension));
         }
         
-        result += ((newNodeEntropy - (newNodeDimension / 2) * 
-                Math.log(totalNumberOfCases)) - (lastNodeEntropy - 
-                (lastNodeDimension / 2) * Math.log(totalNumberOfCases)));
+        result -= ((newNodeDimension - lastNodeDimension) * coefficient);
         return result;
     }
 
@@ -248,26 +194,22 @@ public class MDLMetric extends EntropyMetric {
      * definitive (UndoableEditHappend called this method) or not.
      * @return double dimension of this node
      */
-    protected double nodeDimension(ProbNode node, boolean change){
-        int numStates = node.getVariable().getNumStates(); 
-        int parentsConfigurations = 1;  
+    protected double nodeDimension (ProbNode node, boolean change)
+    {
+        int numStates = node.getVariable ().getNumStates ();
+        int parentsConfigurations = 1;
         double nodeDimension = 0;
 
-        if (node.getNode().getNumParents() == 0){
-            parentsConfigurations = 1;
+        for (Node parent : node.getNode ().getParents ())
+        {
+            parentsConfigurations *= ((Variable) parent.getObject ()).getNumStates ();
         }
-        else{
-            for( Node parent : node.getNode().getParents()){
-                    parentsConfigurations *= ((Variable) 
-                            parent.getObject()).getNumStates();
-            }
+        nodeDimension = (numStates - 1) * parentsConfigurations;
+        /* Store the dimension of the node to avoid repeating the calculations */
+        if (change)
+        {
+            nodesDimensions.put (node.getName (), new Double (nodeDimension));
         }
-        nodeDimension = (numStates-1) * parentsConfigurations;
-        
-        /* Store the dimension of the node to avoid repeating the calculations*/
-        if(change == true)
-            nodesDimensions.put(node.getName(), new Double(nodeDimension));
-        
         return nodeDimension;
     }
 }

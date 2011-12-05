@@ -56,7 +56,7 @@ public class MDLMetricTest {
 
 	@Test
 	public void testScores() {
-	    assertEquals(expectedScore, metric.getScore(), maxError);	    
+	    assertEquals(expectedScore, metric.score(), maxError);	    
 	}
 
 	@Test
