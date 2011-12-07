@@ -37,12 +37,20 @@ public class MDLMetric extends EntropyMetric {
      * @param cases <code>double[][]</code> database cases.
      * @throws openmarkov.exceptions.NotEnoughMemoryException
      */
-    public MDLMetric(ProbNet probNet, int[][] cases) 
+    public MDLMetric() 
             throws NotEnoughMemoryException {
-        super(probNet, cases);
+        super();
         nodesDimensions = new HashMap<String, Double> ();
+    }
+    
+
+    @Override
+    public void init (ProbNet probNet, int[][] cases)
+    {
+        super.init (probNet, cases);
         calculateDimension ();
     }
+
 
     /**
      * Scores the associated network.

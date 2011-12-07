@@ -46,7 +46,8 @@ public class MDLMetricTest {
             variableIndex.add(new Integer(i));
         }
         
-        metric = new MDLMetric(probNet, database.getCases());
+        metric = new MDLMetric();
+        metric.init (probNet, database.getCases());
         
         if (pNESupport == null) {
             this.pNESupport = new PNESupport(probNet, false);
