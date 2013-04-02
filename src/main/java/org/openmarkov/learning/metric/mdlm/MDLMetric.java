@@ -65,7 +65,7 @@ public class MDLMetric extends EntropyMetric {
      * @throws openmarkov.exceptions.NotEnoughMemoryException
      */
     public double score() {
-        return super.score () - (calculateDimension () / 2)
+        return super.getScore () - (calculateDimension () / 2)
                * Math.log (cases.length);
     }
     
