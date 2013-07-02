@@ -50,7 +50,7 @@ public class MDLMetricTest {
         
         for(Variable variable: database.getVariables ())
         {
-            probNet.addVariable (variable, NodeType.CHANCE);
+            probNet.addProbNode (variable, NodeType.CHANCE);
         }        
         ArrayList<Integer> variableIndex = new ArrayList<Integer>();
         for (int i = 0; i < probNet.getNumNodes(); i++){
