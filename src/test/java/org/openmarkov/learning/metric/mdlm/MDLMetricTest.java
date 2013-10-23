@@ -58,7 +58,7 @@ public class MDLMetricTest {
         }
         
         metric = new MDLMetric();
-        metric.init (probNet, database.getCases());
+        metric.init (probNet, database);
 	}
 
 	@Test

@@ -15,6 +15,7 @@ import java.util.HashMap;
 import org.openmarkov.core.action.AddLinkEdit;
 import org.openmarkov.core.action.InvertLinkEdit;
 import org.openmarkov.core.action.RemoveLinkEdit;
+import org.openmarkov.core.io.database.CaseDatabase;
 import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
@@ -52,9 +53,9 @@ public class MDLMetric extends EntropyMetric {
     
 
     @Override
-    public void init (ProbNet probNet, int[][] cases)
+    public void init (ProbNet probNet, CaseDatabase caseDatabase)
     {
-        super.init (probNet, cases);
+        super.init (probNet, caseDatabase);
         calculateDimension ();
     }
 
@@ -66,7 +67,7 @@ public class MDLMetric extends EntropyMetric {
      */
     public double score() {
         return super.getScore () - (calculateDimension () / 2)
-               * Math.log (cases.length);
+               * Math.log (caseDatabase.getCases().length);
     }
     
     /**
@@ -84,7 +85,7 @@ public class MDLMetric extends EntropyMetric {
     protected double score(AddLinkEdit edit, boolean change) {
         
         ProbNode destinationNode = probNet.getProbNode(edit.getVariable2());
-        double  coefficient = Math.log (cases.length)/2;
+        double  coefficient = Math.log (caseDatabase.getCases().length)/2;
         /* Dimension of the node without adding the link */
         double lastNodeDimension = nodesDimensions.get (((ProbNode) destinationNode).getName ());
         /* To calculate the new dimension, we subtract the last dimension
@@ -117,7 +118,7 @@ public class MDLMetric extends EntropyMetric {
     protected double score(RemoveLinkEdit edit, boolean change) {
         
         ProbNode destinationNode = probNet.getProbNode(edit.getVariable2());
-        double  coefficient = Math.log (cases.length)/2;
+        double  coefficient = Math.log (caseDatabase.getCases().length)/2;
         
         /* dimension of the node without adding the link */
         double lastNodeDimension = nodesDimensions.get (destinationNode.getName ());
@@ -152,7 +153,7 @@ public class MDLMetric extends EntropyMetric {
         
         ProbNode initialDestinationNode = probNet.getProbNode (edit.getVariable2 ());
         ProbNode initialOriginNode = probNet.getProbNode (edit.getVariable1 ());
-        double  coefficient = Math.log (cases.length)/2;
+        double  coefficient = Math.log (caseDatabase.getCases().length)/2;
         
         /* dimension of the node without adding the link */
         double lastNodeDimension = nodesDimensions.get(initialDestinationNode.getName());
