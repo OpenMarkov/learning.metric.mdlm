@@ -16,9 +16,8 @@ import org.openmarkov.core.action.AddLinkEdit;
 import org.openmarkov.core.action.InvertLinkEdit;
 import org.openmarkov.core.action.RemoveLinkEdit;
 import org.openmarkov.core.io.database.CaseDatabase;
-import org.openmarkov.core.model.graph.Node;
+import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.learning.algorithm.scoreAndSearch.metric.annotation.MetricType;
 import org.openmarkov.learning.metric.entropy.EntropyMetric;
 
@@ -84,10 +83,10 @@ public class MDLMetric extends EntropyMetric {
      */
     protected double score(AddLinkEdit edit, boolean change) {
         
-        ProbNode destinationNode = probNet.getProbNode(edit.getVariable2());
+        Node destinationNode = probNet.getNode(edit.getVariable2());
         double  coefficient = Math.log (caseDatabase.getCases().length)/2;
         /* Dimension of the node without adding the link */
-        double lastNodeDimension = nodesDimensions.get (((ProbNode) destinationNode).getName ());
+        double lastNodeDimension = nodesDimensions.get (((Node) destinationNode).getName ());
         /* To calculate the new dimension, we subtract the last dimension
          * of the destination node and sum the new dimension of this node*/
         double newNodeDimension = (edit.getVariable1 ().getNumStates () * lastNodeDimension);        
@@ -117,7 +116,7 @@ public class MDLMetric extends EntropyMetric {
      */
     protected double score(RemoveLinkEdit edit, boolean change) {
         
-        ProbNode destinationNode = probNet.getProbNode(edit.getVariable2());
+        Node destinationNode = probNet.getNode(edit.getVariable2());
         double  coefficient = Math.log (caseDatabase.getCases().length)/2;
         
         /* dimension of the node without adding the link */
@@ -151,8 +150,8 @@ public class MDLMetric extends EntropyMetric {
     @Override
     protected double score(InvertLinkEdit edit, boolean change) {
         
-        ProbNode initialDestinationNode = probNet.getProbNode (edit.getVariable2 ());
-        ProbNode initialOriginNode = probNet.getProbNode (edit.getVariable1 ());
+        Node initialDestinationNode = probNet.getNode (edit.getVariable2 ());
+        Node initialOriginNode = probNet.getNode (edit.getVariable1 ());
         double  coefficient = Math.log (caseDatabase.getCases().length)/2;
         
         /* dimension of the node without adding the link */
@@ -170,7 +169,7 @@ public class MDLMetric extends EntropyMetric {
                 - (newNodeDimension - lastNodeDimension) * coefficient;
         
         /* We do the calculations for the final destination node*/
-        lastNodeDimension = nodesDimensions.get (((ProbNode) initialOriginNode).getName ());        
+        lastNodeDimension = nodesDimensions.get (((Node) initialOriginNode).getName ());        
         newNodeDimension = ((edit.getVariable1 ().getNumStates ()) * lastNodeDimension);        
 
         /*If change is true it's because we have to update the probNet values
@@ -194,7 +193,7 @@ public class MDLMetric extends EntropyMetric {
     protected double calculateDimension(){
         double newDimension = 0;
         
-        for (ProbNode node : probNet.getProbNodes()){
+        for (Node node : probNet.getNodes()){
             newDimension += nodeDimension(node, true);
         }         
         return newDimension;
@@ -209,15 +208,15 @@ public class MDLMetric extends EntropyMetric {
      * definitive (UndoableEditHappend called this method) or not.
      * @return double dimension of this node
      */
-    protected double nodeDimension (ProbNode node, boolean change)
+    protected double nodeDimension (Node node, boolean change)
     {
         int numStates = node.getVariable ().getNumStates ();
         int parentsConfigurations = 1;
         double nodeDimension = 0;
 
-        for (Node parent : node.getNode ().getParents ())
+        for (Node parent : node.getParents ())
         {
-            parentsConfigurations *= ((ProbNode) parent.getObject ()).getVariable ().getNumStates ();
+            parentsConfigurations *= parent.getVariable ().getNumStates ();
         }
         nodeDimension = (numStates - 1) * parentsConfigurations;
         /* Store the dimension of the node to avoid repeating the calculations */
