@@ -36,12 +36,7 @@ public class MDLMetric extends EntropyMetric {
     protected HashMap<String, Double> nodesDimensions;  
     
     //Constructor
-    /**
-     * After constructing the metric, we evaluate the given net.
-     * @param probNet <code>ProbNet</code> to evaluate.
-     * @param cases <code>double[][]</code> database cases.
-     * @throws openmarkov.exceptions.NotEnoughMemoryException
-     */
+
     public MDLMetric() 
     {
         super();
@@ -60,7 +55,6 @@ public class MDLMetric extends EntropyMetric {
     /**
      * Scores the associated network.
      * @return <code>double</code> score of the net 
-     * @throws openmarkov.exceptions.NotEnoughMemoryException
      */
     public double score() {
         return super.getScore () - (calculateDimension () / 2)
@@ -77,7 +71,6 @@ public class MDLMetric extends EntropyMetric {
      * @param change <code>boolean</code> indicates whether the edition is 
      * definitive (UndoableEditHappend called this method) or not.
      * @return <code>double</code> score of the net with the given edition
-     * @throws openmarkov.exceptions.NotEnoughMemoryException
      */
     protected double score(AddLinkEdit edit, boolean change) {
         
@@ -110,7 +103,6 @@ public class MDLMetric extends EntropyMetric {
      * @param change <code>boolean</code> indicates whether the edition is 
      * definitive (UndoableEditHappend called this method) or not.
      * @return <code>double</code> score of the net with the given edition
-     * @throws openmarkov.exceptions.NotEnoughMemoryException
      */
     protected double score(RemoveLinkEdit edit, boolean change) {
         
@@ -143,7 +135,6 @@ public class MDLMetric extends EntropyMetric {
      * @param change <code>boolean</code> indicates wheter the edition is 
      * definitive (UndoableEditHappend called this method) or not.
      * @return <code>double</code> score of the net with the given edition
-     * @throws openmarkov.exceptions.NotEnoughMemoryException
      */
     @Override
     protected double score(InvertLinkEdit edit, boolean change) {
