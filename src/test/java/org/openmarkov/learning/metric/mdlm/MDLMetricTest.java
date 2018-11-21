@@ -44,7 +44,7 @@ public class MDLMetricTest {
 		}
 		ArrayList<Integer> variableIndex = new ArrayList<Integer>();
 		for (int i = 0; i < probNet.getNumNodes(); i++) {
-			variableIndex.add(new Integer(i));
+			variableIndex.add(i);
 		}
 
 		metric = new MDLMetric();
