@@ -29,7 +29,7 @@ import java.util.HashMap;
  */
 @MetricType(name = "MDLM") public class MDLMetric extends EntropyMetric {
 
-	//Member
+	//Membern
 	//Members
 	/**
 	 * HashMap with the dimension of each node. (We do not want to
